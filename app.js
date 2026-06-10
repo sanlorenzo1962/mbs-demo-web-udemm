@@ -1116,16 +1116,51 @@ const APP = {
     },
 
     demoQuick: function() {
-        const ejemplos = {
-            'es-AR': 'Hola UdeMM. Multilingual Braille System  en funcionamiento. ',
-            'pt-BR': 'Olá UdeMM. Multilingual Braille System  em funcionamento. ',
-            'en-US': 'Hello UdeMM. Multilingual Braille System demo. '
-        };
-        const txt = ejemplos[this.idiomaActual] || ejemplos['es-AR'];
-        const input = document.getElementById('demoInput');
-        if (input) input.value = txt;
-        this._demoPlayText(txt);
-    },
+
+    const ejemplos = {
+        'es-AR': 'Bienvenido a MBS. Esta demostración muestra la representación dinámica de caracteres Braille sin necesidad de hardware conectado. ',
+        'pt-BR': 'Bem-vindo ao MBS. Esta demonstração mostra a representação dinâmica de caracteres Braille sem necessidade de hardware conectado. ',
+        'en-US': 'Welcome to MBS. This demonstration shows dynamic Braille character rendering without connected hardware. '
+    };
+
+    const txt = ejemplos[this.idiomaActual] || ejemplos['es-AR'];
+
+    const input = document.getElementById('demoInput');
+    if (input) input.value = txt;
+
+    if (this.buffer) {
+        this.buffer.value = "INICIANDO DEMOSTRACIÓN...\n";
+    }
+
+    let dot = 1;
+
+    const barrido = setInterval(() => {
+
+        for (let i = 1; i <= 6; i++) {
+            if (this.dots[i]) {
+                this.dots[i].classList.remove('active');
+            }
+        }
+
+        if (dot <= 6) {
+            if (this.dots[dot]) {
+                this.dots[dot].classList.add('active');
+            }
+            dot++;
+        } else {
+            clearInterval(barrido);
+
+            for (let i = 1; i <= 6; i++) {
+                if (this.dots[i]) {
+                    this.dots[i].classList.remove('active');
+                }
+            }
+
+            this._demoPlayText(txt);
+        }
+
+    }, 120);
+},
     clear: function() {
         this._tts('tts_limpiar');
         if (this.buffer) this.buffer.value = "";
@@ -1149,5 +1184,7 @@ const APP = {
 
 
 };
+
+window.onload = () => APP.init();
 
 window.onload = () => APP.init();
