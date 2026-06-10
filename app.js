@@ -1117,9 +1117,9 @@ const APP = {
 
     demoQuick: function() {
         const ejemplos = {
-            'es-AR': 'Hola UdeMM.Multilingual Braille System  en funcionamiento.',
-            'pt-BR': 'Olá UdeMM. Multilingual Braille System  em funcionamento.',
-            'en-US': 'Hello UdeMM. Multilingual Braille System demo.'
+            'es-AR': 'Hola UdeMM.Multilingual Braille System  en funcionamiento. ',
+            'pt-BR': 'Olá UdeMM. Multilingual Braille System  em funcionamento. ',
+            'en-US': 'Hello UdeMM. Multilingual Braille System demo. '
         };
         const txt = ejemplos[this.idiomaActual] || ejemplos['es-AR'];
         const input = document.getElementById('demoInput');
