@@ -100,10 +100,9 @@ const APP = {
             });
         });
 // hasta aca va el comando
-        this._wsRetrySeg = 1;
-        this._wsConectar();
-
         // Entrada de teclado para las lecciones de la demo pública.
+        // Se instala ANTES de intentar la conexión WebSocket para que una falla
+        // de red nunca deje inactivas las lecciones.
         window.addEventListener('keydown', (e) => {
             if (!this.lessonActive) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -116,6 +115,19 @@ const APP = {
             this.handleLessonKey(e.key);
         }, true);
         this._applyLessonLanguage();
+
+        this._wsRetrySeg = 1;
+        try {
+            this._wsConectar();
+        } catch (err) {
+            console.warn('[MBS Demo] WebSocket no disponible; continúa en modo demo.', err);
+            this.demoMode = true;
+            const st = document.getElementById('status');
+            if (st) {
+                st.style.color = 'var(--accent-yellow)';
+                st.innerHTML = '<span class="status-dot" style="background:var(--accent-yellow);animation:none"></span> MODO DEMO';
+            }
+        }
 	},
 
     // ── WebSocket con reconexión automática (backoff exponencial) ─────────
@@ -123,7 +135,12 @@ const APP = {
         // Modo demo: permite usar la WebApp sin ESP32-S3 ni WebSocket.
         // Se activa automáticamente si se abre como archivo local o agregando ?demo=1 a la URL.
         const params = new URLSearchParams(window.location.search);
-        this.demoMode = (window.location.protocol === 'file:' || params.get('demo') === '1');
+        const host = window.location.hostname.toLowerCase();
+        this.demoMode = (
+            window.location.protocol === 'file:' ||
+            params.get('demo') === '1' ||
+            host.endsWith('github.io')
+        );
         if (this.demoMode) {
             const st = document.getElementById('status');
             if (st) {
