@@ -102,6 +102,20 @@ const APP = {
 // hasta aca va el comando
         this._wsRetrySeg = 1;
         this._wsConectar();
+
+        // Entrada de teclado para las lecciones de la demo pública.
+        document.addEventListener('keydown', (e) => {
+            if (!this.lessonActive) return;
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            // Durante una lección capturamos la tecla aunque el foco haya quedado
+            // dentro del área de texto de la demo. Así la consigna siempre recibe
+            // la respuesta y evitamos que la letra se escriba dos veces.
+            if (e.key.length !== 1 || !/[a-záéíóúüñ]/i.test(e.key)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.handleLessonKey(e.key);
+        });
+        this._applyLessonLanguage();
 	},
 
     // ── WebSocket con reconexión automática (backoff exponencial) ─────────
@@ -846,6 +860,7 @@ const APP = {
         if (btnEN) btnEN.classList.toggle('active', lang === 'SET_EN');
 
         this._aplicarIdioma();
+        this._applyLessonLanguage();
 
         const T = this.I18N[this.idiomaActual];
         const msg = new SpeechSynthesisUtterance(T.tts_idioma);
@@ -1161,6 +1176,149 @@ const APP = {
 
     }, 120);
 },
+    // ===== LECCIONES GUIADAS (DEMO PÚBLICA) =====
+    _lessonStrings: function() {
+        const all = {
+            'es-AR': {
+                toggle:'Lecciones', mode:'🎓 MODO LECCIONES', subtitle:'Prueba de concepto pedagógica',
+                close:'Cerrar panel de lecciones', l1:'Lección 1', l1d:'Primeras letras: a–f',
+                l2:'Lección 2', l2d:'Primera palabra: CASA', generic:'Lección', pressKey:'Pulsa una tecla',
+                hits:'Aciertos', errors:'Errores', exit:'Salir de la lección',
+                note:'En la demo se responde con el teclado convencional. En el MBS real, mediante el teclado braille físico.',
+                titleLetters:'Lección 1 — Primeras letras', titleWord:'Lección 2 — Primera palabra',
+                press:'Pulsa la letra', correct:'Correcto', wrong:(c)=>`Pulsaste “${c}”. Intenta nuevamente.`,
+                wrongVoice:'No es correcto. Intenta nuevamente.', completed:'Lección completada',
+                result:(h,e)=>`¡Muy bien! ${h} aciertos y ${e} errores.`,
+                resultVoice:(h,e)=>`Lección completada. ${h} aciertos y ${e} errores.`, of:'de'
+            },
+            'pt-BR': {
+                toggle:'Lições', mode:'🎓 MODO LIÇÕES', subtitle:'Prova de conceito pedagógica',
+                close:'Fechar painel de lições', l1:'Lição 1', l1d:'Primeiras letras: a–f',
+                l2:'Lição 2', l2d:'Primeira palavra: CASA', generic:'Lição', pressKey:'Pressione uma tecla',
+                hits:'Acertos', errors:'Erros', exit:'Sair da lição',
+                note:'Na demonstração, a resposta é feita com o teclado convencional. No MBS real, com o teclado braille físico.',
+                titleLetters:'Lição 1 — Primeiras letras', titleWord:'Lição 2 — Primeira palavra',
+                press:'Pressione a letra', correct:'Correto', wrong:(c)=>`Você pressionou “${c}”. Tente novamente.`,
+                wrongVoice:'Não está correto. Tente novamente.', completed:'Lição concluída',
+                result:(h,e)=>`Muito bem! ${h} acertos e ${e} erros.`,
+                resultVoice:(h,e)=>`Lição concluída. ${h} acertos e ${e} erros.`, of:'de'
+            },
+            'en-US': {
+                toggle:'Lessons', mode:'🎓 LESSON MODE', subtitle:'Pedagogical proof of concept',
+                close:'Close lessons panel', l1:'Lesson 1', l1d:'First letters: a–f',
+                l2:'Lesson 2', l2d:'First word: CASA', generic:'Lesson', pressKey:'Press a key',
+                hits:'Correct', errors:'Errors', exit:'Exit lesson',
+                note:'In the demo, responses use a conventional keyboard. In the real MBS, they use the physical braille keyboard.',
+                titleLetters:'Lesson 1 — First letters', titleWord:'Lesson 2 — First word',
+                press:'Press the letter', correct:'Correct', wrong:(c)=>`You pressed “${c}”. Try again.`,
+                wrongVoice:'That is not correct. Try again.', completed:'Lesson completed',
+                result:(h,e)=>`Well done! ${h} correct and ${e} errors.`,
+                resultVoice:(h,e)=>`Lesson completed. ${h} correct and ${e} errors.`, of:'of'
+            }
+        };
+        return all[this.idiomaActual] || all['es-AR'];
+    },
+
+    _applyLessonLanguage: function() {
+        const L = this._lessonStrings();
+        const set = (id, text) => { const el=document.getElementById(id); if(el) el.textContent=text; };
+        set('lessonToggleText', L.toggle); set('lessonModeLabel', L.mode); set('lessonSubtitle', L.subtitle);
+        set('lesson1Title', L.l1); set('lesson1Desc', L.l1d); set('lesson2Title', L.l2); set('lesson2Desc', L.l2d);
+        set('lessonHitsLabel', L.hits); set('lessonErrorsLabel', L.errors); set('lessonExitBtn', L.exit); set('lessonNote', L.note);
+        const sidebar=document.getElementById('lessonSidebar'); if(sidebar) sidebar.setAttribute('aria-label', L.toggle);
+        const close=document.getElementById('lessonCloseBtn'); if(close) close.setAttribute('aria-label', L.close);
+        if (this.lessonActive && this.lesson) {
+            const title=document.getElementById('lessonTitle');
+            if(title) title.textContent=this.lesson.type==='letters'?L.titleLetters:L.titleWord;
+            this._renderLesson();
+        } else {
+            set('lessonTitle', L.generic); set('lessonInstruction', L.pressKey);
+        }
+    },
+
+    toggleLessonSidebar: function(forceOpen) {
+        const sidebar = document.getElementById('lessonSidebar');
+        const toggle = document.getElementById('lessonSidebarToggle');
+        const backdrop = document.getElementById('lessonSidebarBackdrop');
+        if (!sidebar) return;
+        const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', shouldOpen);
+        if (backdrop) backdrop.classList.toggle('open', shouldOpen);
+        sidebar.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+        if (toggle) toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    },
+
+    startLesson: function(type) {
+        this.toggleLessonSidebar(true);
+        const lessons = {
+            letters: { type:'letters', sequence: ['a','b','c','d','e','f'] },
+            word:    { type:'word', sequence: ['c','a','s','a'], word: 'CASA' }
+        };
+        const lesson = lessons[type]; if (!lesson) return;
+        const L=this._lessonStrings();
+        clearInterval(this._demoTimer); window.speechSynthesis.cancel();
+        this.lessonActive=true; this.lesson=lesson; this.lessonIndex=0; this.lessonHits=0; this.lessonErrors=0;
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+        const chooser=document.getElementById('lessonChooser'), panel=document.getElementById('lessonPanel');
+        if(chooser) chooser.hidden=true; if(panel) panel.hidden=false;
+        const title=document.getElementById('lessonTitle'); if(title) title.textContent=type==='letters'?L.titleLetters:L.titleWord;
+        this._renderLesson(); this._speakLessonInstruction();
+    },
+
+    _renderLesson: function() {
+        const L=this._lessonStrings();
+        const expected=this.lesson.sequence[this.lessonIndex];
+        const instruction=document.getElementById('lessonInstruction'), progress=document.getElementById('lessonProgress');
+        const feedback=document.getElementById('lessonFeedback'), hits=document.getElementById('lessonHits'), errors=document.getElementById('lessonErrors');
+        if(instruction) instruction.innerHTML=`${L.press} <strong>“${expected.toUpperCase()}”</strong>`;
+        if(this.lesson.word) { const chars=this.lesson.sequence.map((ch,i)=>i<this.lessonIndex?ch.toUpperCase():'—'); if(progress) progress.textContent=chars.join(' '); }
+        else if(progress) progress.textContent=`${this.lessonIndex+1} ${L.of} ${this.lesson.sequence.length}`;
+        if(feedback){feedback.textContent='';feedback.className='lesson-feedback';}
+        if(hits) hits.textContent=this.lessonHits; if(errors) errors.textContent=this.lessonErrors;
+    },
+
+    _speakLessonInstruction: function() {
+        if(!this.modoVoz||!this.lessonActive)return;
+        const L=this._lessonStrings(), expected=this.lesson.sequence[this.lessonIndex];
+        const msg=new SpeechSynthesisUtterance(`${L.press} ${expected}`); msg.lang=this.idiomaActual;
+        window.speechSynthesis.cancel(); window.speechSynthesis.speak(msg);
+    },
+
+    handleLessonKey: function(key) {
+        if(!this.lessonActive)return;
+        const L=this._lessonStrings(), typed=key.toLowerCase(), expected=this.lesson.sequence[this.lessonIndex].toLowerCase();
+        this._demoEmitChar(typed); const feedback=document.getElementById('lessonFeedback');
+        if(typed===expected){
+            this.lessonHits++; if(feedback){feedback.textContent=`✓ ${L.correct}`;feedback.className='lesson-feedback ok';}
+            this.lessonIndex++;
+            if(this.lessonIndex>=this.lesson.sequence.length)setTimeout(()=>this._finishLesson(),450);
+            else setTimeout(()=>{this._renderLesson();this._speakLessonInstruction();},600);
+        } else {
+            this.lessonErrors++; if(feedback){feedback.textContent=`✗ ${L.wrong(typed.toUpperCase())}`;feedback.className='lesson-feedback error';}
+            const errors=document.getElementById('lessonErrors'); if(errors)errors.textContent=this.lessonErrors;
+            if(this.modoVoz){const msg=new SpeechSynthesisUtterance(L.wrongVoice);msg.lang=this.idiomaActual;window.speechSynthesis.cancel();window.speechSynthesis.speak(msg);}
+        }
+    },
+
+    _finishLesson: function() {
+        const L=this._lessonStrings();
+        const instruction=document.getElementById('lessonInstruction'), progress=document.getElementById('lessonProgress');
+        const feedback=document.getElementById('lessonFeedback'), hits=document.getElementById('lessonHits');
+        if(instruction)instruction.textContent=L.completed;
+        if(progress)progress.textContent=this.lesson.word||'a · b · c · d · e · f';
+        if(feedback){feedback.textContent=L.result(this.lessonHits,this.lessonErrors);feedback.className='lesson-feedback ok';}
+        if(hits)hits.textContent=this.lessonHits;
+        if(this.modoVoz){const msg=new SpeechSynthesisUtterance(L.resultVoice(this.lessonHits,this.lessonErrors));msg.lang=this.idiomaActual;window.speechSynthesis.cancel();window.speechSynthesis.speak(msg);}
+        this.lessonActive=false;
+    },
+
+    stopLesson: function() {
+        this.lessonActive=false; window.speechSynthesis.cancel();
+        const chooser=document.getElementById('lessonChooser'), panel=document.getElementById('lessonPanel');
+        if(chooser)chooser.hidden=false; if(panel)panel.hidden=true;
+        this._applyLessonLanguage();
+    },
+
     clear: function() {
         this._tts('tts_limpiar');
         if (this.buffer) this.buffer.value = "";
