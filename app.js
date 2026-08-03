@@ -104,7 +104,7 @@ const APP = {
         this._wsConectar();
 
         // Entrada de teclado para las lecciones de la demo pública.
-        document.addEventListener('keydown', (e) => {
+        window.addEventListener('keydown', (e) => {
             if (!this.lessonActive) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
             // Durante una lección capturamos la tecla aunque el foco haya quedado
@@ -114,7 +114,7 @@ const APP = {
             e.preventDefault();
             e.stopPropagation();
             this.handleLessonKey(e.key);
-        });
+        }, true);
         this._applyLessonLanguage();
 	},
 
@@ -1342,7 +1342,5 @@ const APP = {
 
 
 };
-
-window.onload = () => APP.init();
 
 window.onload = () => APP.init();
