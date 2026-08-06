@@ -184,23 +184,23 @@
 
 <!-- PANEL LATERAL DE LECCIONES -->
 <button id="lessonSidebarToggle" class="lesson-sidebar-toggle" onclick="APP.toggleLessonSidebar()" aria-controls="lessonSidebar" aria-expanded="false">
-  <span aria-hidden="true">🎓</span><span>Lecciones</span>
+  <span aria-hidden="true">🎓</span><span id="lessonToggleText">Lecciones</span>
 </button>
 <aside id="lessonSidebar" class="lesson-sidebar" aria-label="Modo lecciones" aria-hidden="true">
   <div class="lesson-sidebar-header">
     <div>
-      <div class="panel-label"><span>🎓 MODO LECCIONES</span></div>
-      <div class="lesson-sidebar-subtitle">Prueba de concepto pedagógica</div>
+      <div class="panel-label"><span id="lessonModeLabel">🎓 MODO LECCIONES</span></div>
+      <div id="lessonSubtitle" class="lesson-sidebar-subtitle">Prueba de concepto pedagógica</div>
     </div>
-    <button class="lesson-sidebar-close" onclick="APP.toggleLessonSidebar(false)" aria-label="Cerrar panel de lecciones">×</button>
+    <button id="lessonCloseBtn" class="lesson-sidebar-close" onclick="APP.toggleLessonSidebar(false)" aria-label="Cerrar panel de lecciones">×</button>
   </div>
   <div class="lesson-sidebar-body">
     <div id="lessonChooser" class="lesson-chooser">
       <button onclick="APP.startLesson('letters')" class="btn-action lesson-select">
-        <strong>Lección 1</strong><span>Primeras letras: a–f</span>
+        <strong id="lesson1Title">Lección 1</strong><span id="lesson1Desc">Primeras letras: a–f</span>
       </button>
       <button onclick="APP.startLesson('word')" class="btn-action lesson-select">
-        <strong>Lección 2</strong><span>Primera palabra: CASA</span>
+        <strong id="lesson2Title">Lección 2</strong><span id="lesson2Desc">Primera palabra: CASA</span>
       </button>
     </div>
     <div id="lessonPanel" class="lesson-panel" hidden>
@@ -209,13 +209,13 @@
       <div id="lessonProgress" class="lesson-progress" aria-live="polite"></div>
       <div id="lessonFeedback" class="lesson-feedback" aria-live="assertive"></div>
       <div class="lesson-stats">
-        <span>Aciertos: <strong id="lessonHits">0</strong></span>
-        <span>Errores: <strong id="lessonErrors">0</strong></span>
+        <span><span id="lessonHitsLabel">Aciertos</span>: <strong id="lessonHits">0</strong></span>
+        <span><span id="lessonErrorsLabel">Errores</span>: <strong id="lessonErrors">0</strong></span>
       </div>
-      <button onclick="APP.stopLesson()" class="btn-action lesson-exit">Salir de la lección</button>
+      <button id="lessonExitBtn" onclick="APP.stopLesson()" class="btn-action lesson-exit">Salir de la lección</button>
     </div>
   </div>
-  <div class="lesson-sidebar-note">En la demo se responde con el teclado convencional. En el MBS real, mediante el teclado braille físico.</div>
+  <div id="lessonNote" class="lesson-sidebar-note">En la demo se responde con el teclado convencional. En el MBS real, mediante el teclado braille físico.</div>
 </aside>
 <div id="lessonSidebarBackdrop" class="lesson-sidebar-backdrop" onclick="APP.toggleLessonSidebar(false)"></div>
 
@@ -289,6 +289,6 @@
   </div>
 </div>
 
-<script src="app.js?v=20260806-1208"></script>
+<script src="app.js?v=20260806-1218"></script>
 </body>
 </html>
