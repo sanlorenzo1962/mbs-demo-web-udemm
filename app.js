@@ -1296,11 +1296,28 @@ const APP = {
         if(hits) hits.textContent=this.lessonHits; if(errors) errors.textContent=this.lessonErrors;
     },
 
+    _speakLessonText: function(text) {
+        if (!this.modoVoz || !text) return;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = this.idiomaActual;
+
+        // Algunos navegadores conservan la voz española aunque cambie utterance.lang.
+        // Por eso se selecciona explícitamente una voz compatible con el idioma activo.
+        const voices = window.speechSynthesis.getVoices();
+        const locale = this.idiomaActual.toLowerCase();
+        const language = locale.split('-')[0];
+        const exactVoice = voices.find(v => (v.lang || '').toLowerCase() === locale);
+        const compatibleVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith(language));
+        if (exactVoice || compatibleVoice) utterance.voice = exactVoice || compatibleVoice;
+
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+    },
+
     _speakLessonInstruction: function() {
         if(!this.modoVoz||!this.lessonActive)return;
         const L=this._lessonStrings(), expected=this.lesson.sequence[this.lessonIndex];
-        const msg=new SpeechSynthesisUtterance(`${L.press} ${expected}`); msg.lang=this.idiomaActual;
-        window.speechSynthesis.cancel(); window.speechSynthesis.speak(msg);
+        this._speakLessonText(`${L.press} ${expected}`);
     },
 
     handleLessonKey: function(key) {
@@ -1315,7 +1332,7 @@ const APP = {
         } else {
             this.lessonErrors++; if(feedback){feedback.textContent=`✗ ${L.wrong(typed.toUpperCase())}`;feedback.className='lesson-feedback error';}
             const errors=document.getElementById('lessonErrors'); if(errors)errors.textContent=this.lessonErrors;
-            if(this.modoVoz){const msg=new SpeechSynthesisUtterance(L.wrongVoice);msg.lang=this.idiomaActual;window.speechSynthesis.cancel();window.speechSynthesis.speak(msg);}
+            if(this.modoVoz) this._speakLessonText(L.wrongVoice);
         }
     },
 
@@ -1327,7 +1344,7 @@ const APP = {
         if(progress)progress.textContent=this.lesson.word||'a · b · c · d · e · f';
         if(feedback){feedback.textContent=L.result(this.lessonHits,this.lessonErrors);feedback.className='lesson-feedback ok';}
         if(hits)hits.textContent=this.lessonHits;
-        if(this.modoVoz){const msg=new SpeechSynthesisUtterance(L.resultVoice(this.lessonHits,this.lessonErrors));msg.lang=this.idiomaActual;window.speechSynthesis.cancel();window.speechSynthesis.speak(msg);}
+        if(this.modoVoz) this._speakLessonText(L.resultVoice(this.lessonHits,this.lessonErrors));
         this.lessonActive=false;
     },
 
