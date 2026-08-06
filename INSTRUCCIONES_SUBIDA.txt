@@ -1,0 +1,14 @@
+PAQUETE LIMPIO MBS DEMO FINAL
+
+Subir a la RAÍZ del repositorio estos cuatro archivos, reemplazando los existentes:
+- index.html
+- app.js
+- styles.css
+- udemm_logo.png
+
+No subir el ZIP ni la carpeta contenedora.
+Verificación en index.html:
+- styles.css?v=20260806-1300
+- app.js?v=20260806-1300
+
+Después esperar a que GitHub Pages termine el deployment.
