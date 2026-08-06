@@ -1260,9 +1260,9 @@ const APP = {
         if (!sidebar) return;
         const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !sidebar.classList.contains('open');
         sidebar.classList.toggle('open', shouldOpen);
-        const desktopDock = window.matchMedia('(min-width: 901px)').matches;
-        document.body.classList.toggle('lesson-sidebar-open', shouldOpen && desktopDock);
-        if (backdrop) backdrop.classList.toggle('open', shouldOpen && !desktopDock);
+        document.body.classList.toggle('lesson-sidebar-open', shouldOpen);
+        const mobilePanel = window.matchMedia('(max-width: 900px)').matches;
+        if (backdrop) backdrop.classList.toggle('open', shouldOpen && mobilePanel);
         sidebar.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
         if (toggle) toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
     },

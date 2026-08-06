@@ -744,22 +744,27 @@ button:hover { border-color: var(--border-bright); color: var(--text-primary); }
   .lesson-sidebar.open { transform: translateY(0); }
 }
 
-/* ===== PANEL DE LECCIONES ACOPLADO EN ESCRITORIO ===== */
+
+/* ===== PANEL DE LECCIONES: ESCRITORIO SIN SUPERPOSICION ===== */
 @media (min-width: 901px) {
   body {
     transition: padding-right .28s ease;
   }
-
   body.lesson-sidebar-open {
     padding-right: 402px;
   }
-
   body.lesson-sidebar-open .lesson-sidebar-backdrop {
-    display: none;
+    display: none !important;
   }
+  .lesson-sidebar-backdrop.open {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 
-  body.lesson-sidebar-open .layout {
-    margin-left: auto;
-    margin-right: auto;
+/* En tablet y móvil se conserva el panel superpuesto. */
+@media (max-width: 900px) {
+  body.lesson-sidebar-open {
+    padding-right: 12px;
   }
 }
