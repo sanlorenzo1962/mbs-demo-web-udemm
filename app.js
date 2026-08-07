@@ -53,9 +53,7 @@ const APP = {
         const overlay = document.getElementById('overlay-inicio');
         if (overlay) overlay.style.display = 'none';
         const T = this.I18N[this.idiomaActual] || this.I18N['es-AR'];
-        const msg = new SpeechSynthesisUtterance(T.tts_listo);
-        msg.lang = this.idiomaActual;
-        window.speechSynthesis.speak(msg);
+        this._speakText(T.tts_listo, { cancel: true, force: true });
 
         // Avisar al ESP32 que hay un usuario activo en la app
         // (distinto a solo tener una conexion TCP abierta)
@@ -75,6 +73,9 @@ const APP = {
         this.buffer  = document.getElementById('buffer');
         this.bigChar = document.getElementById('bigChar');
         this.maskHex = document.getElementById('maskHex');
+        // MBS 2026-08-07: cargar voces y restaurar el texto de prueba.
+        this._initTTSVoices();
+        this._ensureDemoControls();
 
 // --- ACÁ PEGALO (Dentro de init) ---
         document.querySelectorAll('button').forEach(btn => {
@@ -92,10 +93,7 @@ const APP = {
                     .replace(/\s+/g, ' ')
                     .trim();
                 if (texto && this.modoVoz) {
-                    window.speechSynthesis.cancel();
-                    const msg = new SpeechSynthesisUtterance(texto);
-                    msg.lang = this.idiomaActual;
-                    window.speechSynthesis.speak(msg);
+                    this._speakText(texto, { cancel: true });
                 }
             });
         });
@@ -180,9 +178,7 @@ const APP = {
             // --- 1. BLOQUE DE COMILLAS (CON MÉTRICAS) ---
             if (data.val === "COMILLA") {
                 if (this.palabraActual.length > 0) {
-                    const msgP = new SpeechSynthesisUtterance(this.palabraActual);
-                    msgP.lang = this.idiomaActual;
-                    window.speechSynthesis.speak(msgP);
+                    this._speakText(this.palabraActual, { cancel: false });
                     this.palabraActual = ""; 
                 }
                 this.buffer.value += '"';
@@ -202,9 +198,8 @@ const APP = {
                 }
 
                 setTimeout(() => {
-                    const msgC = new SpeechSynthesisUtterance("comilla");
-                    msgC.lang = this.idiomaActual;
-                    window.speechSynthesis.speak(msgC);
+                    const T = this.I18N[this.idiomaActual] || this.I18N['es-AR'];
+                    this._speakText(T.tts_comilla || 'Comilla', { cancel: false });
                 }, 300);
                 return; 
             }
@@ -212,9 +207,7 @@ const APP = {
             // --- 2. BLOQUE DE APÓSTROFE (CON MÉTRICAS) ---
             if (data.val === "APOSTROFE") {
                 if (this.palabraActual.length > 0) {
-                    const msgP = new SpeechSynthesisUtterance(this.palabraActual);
-                    msgP.lang = this.idiomaActual;
-                    window.speechSynthesis.speak(msgP);
+                    this._speakText(this.palabraActual, { cancel: false });
                     this.palabraActual = ""; 
                 }
                 this.buffer.value += "'";
@@ -233,9 +226,8 @@ const APP = {
                 }
 
                 setTimeout(() => {
-                    const msgA = new SpeechSynthesisUtterance("apóstrofe");
-                    msgA.lang = this.idiomaActual;
-                    window.speechSynthesis.speak(msgA);
+                    const T = this.I18N[this.idiomaActual] || this.I18N['es-AR'];
+                    this._speakText(T.tts_apostrofe || 'Apóstrofe', { cancel: false });
                 }, 300);
                 return; 
             }
@@ -329,9 +321,7 @@ const APP = {
 
                     if (charFinal === " " || charFinal === "\n") {
                         if (this.modoVoz && this.palabraActual) {
-                            const msg = new SpeechSynthesisUtterance(this.palabraActual);
-                            msg.lang = this.idiomaActual;
-                            window.speechSynthesis.speak(msg);
+                            this._speakText(this.palabraActual, { cancel: false });
                         }
                         this.palabraActual = "";
                     } else {
@@ -648,10 +638,6 @@ const APP = {
 
         window.speechSynthesis.cancel();
 
-        const utt = new SpeechSynthesisUtterance(texto);
-        utt.lang = this.idiomaActual;
-        utt.rate = 0.95;
-
         if (btnTTS) {
             btnTTS.textContent = T.tts_btn_reproduciendo || '⏸ Reproduciendo...';
             btnTTS.disabled = true;
@@ -664,24 +650,25 @@ const APP = {
             progreso = Math.min(progreso + 0.8, 90);
             if (bar) bar.style.width = progreso + '%';
         }, 200);
-
-        utt.onend = () => {
-            clearInterval(this._ttsProgressTimer);
-            if (bar) bar.style.width = '100%';
-            if (btnTTS) {
-                btnTTS.textContent = T.tts_btn_repetir || '↺ Repetir';
-                btnTTS.disabled = false;
+        this._speakText(texto, {
+            cancel: true,
+            rate: 0.95,
+            onend: () => {
+                clearInterval(this._ttsProgressTimer);
+                if (bar) bar.style.width = '100%';
+                if (btnTTS) {
+                    btnTTS.textContent = T.tts_btn_repetir || '↺ Repetir';
+                    btnTTS.disabled = false;
+                }
+            },
+            onerror: () => {
+                clearInterval(this._ttsProgressTimer);
+                if (btnTTS) {
+                    btnTTS.textContent = T.tts_btn_reproducir || '▶ Reproducir';
+                    btnTTS.disabled = false;
+                }
             }
-        };
-        utt.onerror = () => {
-            clearInterval(this._ttsProgressTimer);
-            if (btnTTS) {
-                btnTTS.textContent = T.tts_btn_reproducir || '▶ Reproducir';
-                btnTTS.disabled = false;
-            }
-        };
-
-        window.speechSynthesis.speak(utt);
+        });
     },
 
     cerrarResumen: function() {
@@ -708,11 +695,118 @@ const APP = {
         this._speedTtsTimer = setTimeout(() => {
             if (!this.modoVoz) return;
             const T = this.I18N[this.idiomaActual] || this.I18N['es-AR'];
-            window.speechSynthesis.cancel();
-            const msg = new SpeechSynthesisUtterance(`${T.tts_velocidad} ${val}`);
-            msg.lang = this.idiomaActual;
-            window.speechSynthesis.speak(msg);
+            this._speakText(`${T.tts_velocidad} ${val}`, { cancel: true });
         }, 600);
+    },
+
+    // ===== TTS MULTILINGÜE CENTRALIZADO (2026-08-07) =====
+    _voices: [],
+    _voicesReady: false,
+    _voiceListenerInstalled: false,
+
+    _initTTSVoices: function() {
+        if (!('speechSynthesis' in window)) return;
+        const cargar = () => {
+            this._voices = window.speechSynthesis.getVoices() || [];
+            this._voicesReady = this._voices.length > 0;
+            this._updateVoiceStatus();
+        };
+        cargar();
+        if (!this._voiceListenerInstalled) {
+            window.speechSynthesis.addEventListener('voiceschanged', cargar);
+            this._voiceListenerInstalled = true;
+        }
+    },
+
+    _selectVoice: function(lang) {
+        const voices = (this._voices && this._voices.length)
+            ? this._voices
+            : (window.speechSynthesis.getVoices() || []);
+        if (!voices.length) return null;
+
+        const target = (lang || this.idiomaActual || 'es-AR').toLowerCase();
+        const base = target.split('-')[0];
+        const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
+        const name = v => (v.name || '').toLowerCase();
+        let v = voices.find(x => norm(x) === target);
+        if (v) return v;
+
+        if (target === 'pt-br') {
+            v = voices.find(x => norm(x).startsWith('pt-br'));
+            if (v) return v;
+            v = voices.find(x => norm(x).startsWith('pt') && /brasil|brazil/.test(name(x)));
+            if (v) return v;
+            // Para la demo educativa preferimos silencio antes que usar pt-PT o es-*.
+            return null;
+        }
+        if (target === 'es-ar') {
+            return voices.find(x => norm(x).startsWith('es-ar')) ||
+                   voices.find(x => norm(x).startsWith('es')) || null;
+        }
+        if (target === 'en-us') {
+            return voices.find(x => norm(x).startsWith('en-us')) ||
+                   voices.find(x => norm(x).startsWith('en')) || null;
+        }
+        return voices.find(x => norm(x).startsWith(base)) || null;
+    },
+
+    _voiceStatusText: function() {
+        const lang = this.idiomaActual || 'es-AR';
+        const voice = this._selectVoice(lang);
+        if (voice) return `${voice.name} (${voice.lang})`;
+        if (!this._voicesReady) {
+            return lang === 'pt-BR' ? 'Carregando voz...' :
+                   lang === 'en-US' ? 'Loading voice...' : 'Cargando voz...';
+        }
+        return lang === 'pt-BR' ? 'Sem voz em português brasileiro disponível neste dispositivo' :
+               lang === 'en-US' ? 'No English voice available on this device' :
+               'No hay una voz en español disponible en este equipo';
+    },
+
+    _updateVoiceStatus: function() {
+        const el = document.getElementById('demoVoiceStatus');
+        if (!el) return;
+        const prefix = this.idiomaActual === 'en-US' ? 'Voice' : 'Voz';
+        el.textContent = `${prefix}: ${this._voiceStatusText()}`;
+    },
+
+    _speakText: function(text, opts = {}) {
+        if (!text || !('speechSynthesis' in window)) return null;
+        if (!this.modoVoz && !opts.force) return null;
+
+        const synth = window.speechSynthesis;
+        const lang = opts.lang || this.idiomaActual || 'es-AR';
+        let voice = this._selectVoice(lang);
+
+        if (!voice && !this._voicesReady && !opts._retry) {
+            const retry = () => this._speakText(text, { ...opts, _retry: true });
+            synth.addEventListener('voiceschanged', retry, { once: true });
+            setTimeout(() => {
+                if (!this._voicesReady) this._speakText(text, { ...opts, _retry: true });
+            }, 700);
+            return null;
+        }
+
+        // Si no existe una voz del idioma solicitado, no usamos una voz de otro idioma.
+        if (!voice) {
+            console.warn(`[MBS TTS] No hay voz compatible con ${lang}. Se omite la locución.`);
+            this._updateVoiceStatus();
+            if (typeof opts.onerror === 'function') opts.onerror(new Error('VOICE_NOT_AVAILABLE'));
+            return null;
+        }
+
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = voice.lang || lang;
+        utt.voice = voice;
+        utt.rate = opts.rate || 1.0;
+        utt.pitch = opts.pitch || 1.0;
+        utt.volume = opts.volume || 1.0;
+        if (typeof opts.onend === 'function') utt.onend = opts.onend;
+        if (typeof opts.onerror === 'function') utt.onerror = opts.onerror;
+        if (opts.cancel !== false) synth.cancel();
+        synth.speak(utt);
+        this._updateVoiceStatus();
+        return utt;
     },
 
     // ===== DICCIONARIO i18n =====
@@ -815,11 +909,7 @@ const APP = {
 
         if (textoParaDecir === 'tts_comilla') textoParaDecir = 'Comilla';
         if (textoParaDecir === 'tts_apostrofe') textoParaDecir = 'Apóstrofe';
-
-        window.speechSynthesis.cancel();
-        const msg = new SpeechSynthesisUtterance(textoParaDecir);
-        msg.lang = this.idiomaActual;
-        window.speechSynthesis.speak(msg);
+        this._speakText(textoParaDecir, { cancel: true });
     },
 
     _aplicarIdioma: function() {
@@ -863,6 +953,8 @@ const APP = {
         set('resLblMaxWpm', T.modal_maxwpm);
         set('btn_modal_cerrar', T.modal_cerrar);
         set('btn_modal_csv', T.modal_csv);
+        this._updateDemoLanguage();
+        this._updateVoiceStatus();
     },
 
     setLang: function(lang) {
@@ -878,12 +970,10 @@ const APP = {
 
         this._aplicarIdioma();
         this._applyLessonLanguage();
-
         const T = this.I18N[this.idiomaActual];
-        const msg = new SpeechSynthesisUtterance(T.tts_idioma);
-        msg.lang = this.idiomaActual;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(msg);
+        this._updateDemoLanguage();
+        this._updateVoiceStatus();
+        this._speakText(T.tts_idioma, { cancel: true, force: true });
     },
 
     downloadCSV: function() {
@@ -956,10 +1046,7 @@ const APP = {
             ? `<span>🔈</span> ${T.btn_sonido_on}`
             : `<span>🔇</span> ${T.btn_sonido_off}`;
         const clave = this.modoVoz ? 'tts_sonido_on' : 'tts_sonido_off';
-        window.speechSynthesis.cancel();
-        const msg = new SpeechSynthesisUtterance(T[clave]);
-        msg.lang = this.idiomaActual;
-        window.speechSynthesis.speak(msg);
+        this._speakText(T[clave], { cancel: true, force: true });
     },
 
     toggleClick: function() {
@@ -1059,6 +1146,55 @@ const APP = {
 
 
 
+    // ===== CONTROLES DE TEXTO DE PRUEBA =====
+    _ensureDemoControls: function() {
+        if (document.getElementById('demoInput')) return;
+        const langCard = document.querySelector('.lang-card');
+        if (!langCard) return;
+
+        const card = document.createElement('div');
+        card.id = 'demoTextCard';
+        card.style.cssText = 'background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;margin-bottom:14px;';
+        card.innerHTML = `
+            <div class="panel-label"><span id="lbl_demo_text">TEXTO DE PRUEBA</span></div>
+            <textarea id="demoInput" rows="2" style="width:100%;box-sizing:border-box;font-family:var(--font-mono);font-size:1rem;line-height:1.45;padding:12px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:var(--radius-sm);resize:vertical;outline:none;" placeholder="Escribí un texto para probar la celda Braille y la voz"></textarea>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                <button id="demoRunBtn" type="button" class="btn-action"><span id="btn_demo_run">▶ Enviar prueba</span></button>
+                <button id="demoQuickBtn" type="button" class="btn-action"><span id="btn_demo_example">Ejemplo</span></button>
+            </div>
+            <div id="demoVoiceStatus" style="margin-top:9px;font-family:var(--font-mono);font-size:.68rem;color:var(--text-muted);" aria-live="polite"></div>
+        `;
+        langCard.insertAdjacentElement('afterend', card);
+        document.getElementById('demoRunBtn').addEventListener('click', () => this.demoRun());
+        document.getElementById('demoQuickBtn').addEventListener('click', () => this.demoQuick());
+        const input = document.getElementById('demoInput');
+        if (input) {
+            input.addEventListener('keydown', e => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    this.demoRun();
+                }
+            });
+        }
+        this._updateDemoLanguage();
+        this._updateVoiceStatus();
+    },
+
+    _updateDemoLanguage: function() {
+        const D = {
+            'es-AR': { title:'TEXTO DE PRUEBA', placeholder:'Escribí un texto para probar la celda Braille y la voz', run:'▶ Enviar prueba', example:'Ejemplo' },
+            'pt-BR': { title:'TEXTO DE TESTE', placeholder:'Digite um texto para testar a célula Braille e a voz', run:'▶ Enviar teste', example:'Exemplo' },
+            'en-US': { title:'TEST TEXT', placeholder:'Type text to test the Braille cell and voice', run:'▶ Run test', example:'Example' }
+        };
+        const t = D[this.idiomaActual] || D['es-AR'];
+        const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+        set('lbl_demo_text', t.title);
+        set('btn_demo_run', t.run);
+        set('btn_demo_example', t.example);
+        const input = document.getElementById('demoInput');
+        if (input) input.placeholder = t.placeholder;
+    },
+
     // ===== DEMO SIN ESP32 =====
     _tablaActual: function() {
         if (this.idiomaActual === 'pt-BR') return this.TABLA_PT;
@@ -1115,9 +1251,7 @@ const APP = {
 
         if (ch === " " || ch === "\n") {
             if (this.modoVoz && this.palabraActual) {
-                const msg = new SpeechSynthesisUtterance(this.palabraActual);
-                msg.lang = this.idiomaActual;
-                window.speechSynthesis.speak(msg);
+                this._speakText(this.palabraActual, { cancel: false });
             }
             this.palabraActual = "";
         } else {
@@ -1143,8 +1277,14 @@ const APP = {
     },
 
     demoRun: function() {
-        const txt = document.getElementById('demoInput')?.value || '';
-        this._demoPlayText(txt);
+        const txt = (document.getElementById('demoInput')?.value || '').trim();
+        if (!txt) return;
+        clearInterval(this._demoTimer);
+        if (this.buffer) this.buffer.value = '';
+        this.palabraActual = '';
+        this.t_ultima_tecla = 0;
+        const textoConCierre = /[\s\n]$/.test(txt) ? txt : txt + ' ';
+        this._demoPlayText(textoConCierre);
     },
 
     demoQuick: function() {
@@ -1298,20 +1438,7 @@ const APP = {
 
     _speakLessonText: function(text) {
         if (!this.modoVoz || !text) return;
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = this.idiomaActual;
-
-        // Algunos navegadores conservan la voz española aunque cambie utterance.lang.
-        // Por eso se selecciona explícitamente una voz compatible con el idioma activo.
-        const voices = window.speechSynthesis.getVoices();
-        const locale = this.idiomaActual.toLowerCase();
-        const language = locale.split('-')[0];
-        const exactVoice = voices.find(v => (v.lang || '').toLowerCase() === locale);
-        const compatibleVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith(language));
-        if (exactVoice || compatibleVoice) utterance.voice = exactVoice || compatibleVoice;
-
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
+        this._speakText(text, { cancel: true });
     },
 
     _speakLessonInstruction: function() {
@@ -1381,4 +1508,4 @@ const APP = {
 
 window.onload = () => APP.init();
 
-// VERSION GITHUB FINAL 20260806-1130
+// VERSION MBS TTS + DEMO TEXT 20260807-1534

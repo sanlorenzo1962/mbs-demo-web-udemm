@@ -1,0 +1,25 @@
+MBS DEMO - corrección TTS + texto de prueba - 2026-08-07
+
+Cambios:
+1. TTS centralizado para es-AR, pt-BR y en-US.
+2. Portugués exige una voz pt-BR / Brasil. No cae en voz española ni pt-PT.
+3. Se restaura el cuadro TEXTO DE PRUEBA desde app.js, sin modificar index.html ni styles.css.
+4. Se muestra debajo del cuadro la voz real elegida por el navegador.
+5. Las lecciones y la demo usan el mismo selector de voz.
+
+Para GitHub:
+- Reemplazar SOLO app.js por este archivo.
+- No reemplazar index.html ni styles.css.
+- Después de publicar, usar Ctrl+F5.
+
+Recomendado para evitar caché persistente:
+En index.html cambiar únicamente:
+  <script src="app.js?v=20260806-1300"></script>
+por:
+  <script src="app.js?v=20260807-1534"></script>
+
+Prueba de portugués:
+  Bom dia. Você está aprendendo Braille.
+
+Debajo de TEXTO DE TESTE debe indicar una voz con locale pt-BR.
+Si informa que no existe voz pt-BR, el equipo/navegador no dispone de una voz brasileña y MBS no utilizará español como reemplazo.
