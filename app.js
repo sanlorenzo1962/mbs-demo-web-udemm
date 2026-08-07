@@ -1279,6 +1279,11 @@ const APP = {
     demoRun: function() {
         const txt = (document.getElementById('demoInput')?.value || '').trim();
         if (!txt) return;
+
+        // Antes de iniciar una nueva prueba, cortar cualquier locución pendiente
+        // (por ejemplo, la lectura automática de un botón que acababa de recibir foco).
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
         clearInterval(this._demoTimer);
         if (this.buffer) this.buffer.value = '';
         this.palabraActual = '';
@@ -1483,7 +1488,8 @@ const APP = {
     },
 
     clear: function() {
-        this._tts('tts_limpiar');
+        // Limpiar debe ser una acción silenciosa: no se antepone al próximo texto TTS.
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         if (this.buffer) this.buffer.value = "";
         this.palabraActual = "";
         // Reseteo completo de todas las métricas
