@@ -1,0 +1,39 @@
+MBS DEMO - INCORPORACIÓN FRANCÉS (PRIMERA ETAPA) - 2026-08-31
+
+Objetivo
+- Incorporar francés a la DEMO pública sin modificar la lógica validada de ES/PT/EN.
+- Esta etapa cubre interfaz, TTS, texto de prueba, lecciones básicas y tabla Braille francesa de letras/signos básicos.
+
+Cambios realizados
+1. Nuevo botón FRANÇAIS (fr-FR).
+2. Interfaz traducida al francés.
+3. Selección TTS fr-FR, con fallback únicamente a otra voz francesa.
+4. Estado de voz en francés (VOIX).
+5. Texto de prueba y ejemplo rápido en francés.
+6. Lecciones en francés:
+   - Lección 1: a-f.
+   - Lección 2: MAISON.
+7. Nueva TABLA_FR basada en el Code Braille Français Uniformisé (CBFU):
+   letras a-z, ç, é, à, è, ù, â, ê, î, ô, û, ë, ï, ü, œ y signos básicos.
+8. Ajuste visual de los botones de idioma para permitir cuatro idiomas.
+
+IMPORTANTE - NÚMEROS EN FRANCÉS
+El CBFU utiliza de forma sistemática la notación "Antoine" con modificador matemático (punto 6), diferente de la lógica numérica Louis Braille utilizada actualmente por la demo/firmware.
+Por estabilidad, esa parte NO se incorpora todavía en esta primera etapa. Debe validarse por separado antes de trasladarla al ESP32-S3.
+
+Validación técnica realizada
+- app.js pasa node --check sin errores de sintaxis.
+- Se verificaron por código las máscaras de las letras francesas acentuadas y signos básicos.
+
+Fuente técnica de referencia para francés
+- Code Braille Français Uniformisé (CBFU), edición internacional, Commission Évolution du Braille Français / Association Valentin Haüy.
+
+Archivos modificados
+- index.html
+- styles.css
+- app.js
+
+Archivos no modificados
+- udemm_logo.png
+
+Ajuste 2026-08-31: Lección 2 usa palabras diferenciadas por idioma: ES CASA, PT LAR, EN HOUSE, FR MAISON.

@@ -45,6 +45,20 @@ const APP = {
         0x2b:"(", 0x31:")", 0x12:":", 0x06:";", 0x02:",", 0x04:".", 0x24:"-", 0x22:"?", 0x16:"!", 0x36: "COMILLA",0x26:'*', 0x30:"'",0x30: "APOSTROFE"
     },
 
+    // Français — Code Braille Français Uniformisé (CBFU), braille de base.
+    // Se incorporan letras y signos básicos para la DEMO. La notación numérica
+    // francesa específica se deja fuera de esta primera etapa de validación.
+    TABLA_FR: {
+        0x01:"a", 0x03:"b", 0x09:"c", 0x19:"d", 0x11:"e", 0x0b:"f", 0x1b:"g", 0x13:"h", 0x0a:"i", 0x1a:"j",
+        0x05:"k", 0x07:"l", 0x0d:"m", 0x1d:"n", 0x15:"o", 0x0f:"p", 0x1f:"q", 0x17:"r", 0x0e:"s", 0x1e:"t",
+        0x25:"u", 0x27:"v", 0x3a:"w", 0x2d:"x", 0x3d:"y", 0x35:"z",
+        0x2f:"ç", 0x3f:"é", 0x37:"à", 0x2e:"è", 0x3e:"ù",
+        0x21:"â", 0x23:"ê", 0x29:"î", 0x39:"ô", 0x31:"û",
+        0x2b:"ë", 0x3b:"ï", 0x33:"ü", 0x2a:"œ",
+        0x02:",", 0x06:";", 0x12:":", 0x32:".", 0x22:"?", 0x16:"!",
+        0x36:"COMILLA", 0x26:"(", 0x34:")", 0x04:"APOSTROFE", 0x0c:"/", 0x24:"-"
+    },
+
     TABLA_NUM: {
         0x01:"1", 0x03:"2", 0x09:"3", 0x19:"4", 0x11:"5", 0x0b:"6", 0x1b:"7", 0x13:"8", 0x0a:"9", 0x1a:"0", 0x36:"=",
     },
@@ -282,7 +296,7 @@ const APP = {
                         else if (m === 0x24) finalChar = "-";
 
                         if (finalChar === "") {
-                            const tabla = (this.idiomaActual === 'es-AR') ? this.TABLA_ES : this.TABLA_PT;
+                            const tabla = this.idiomaActual === 'es-AR' ? this.TABLA_ES : (this.idiomaActual === 'fr-FR' ? this.TABLA_FR : this.TABLA_PT);
                             finalChar = this.esNumerico ? (this.TABLA_NUM[m] || tabla[m]) : tabla[m];
                         }
                     }
@@ -290,7 +304,7 @@ const APP = {
 
                 if (!esComando && finalChar) {
                     let charFinal = finalChar;
-                    if (this.esMayuscula && /[a-zà-ÿñç]/.test(charFinal)) {
+                    if (this.esMayuscula && /[a-zà-ÿñçœ]/.test(charFinal)) {
                         charFinal = charFinal.toUpperCase();
                         if (this.esMayuscula === "SIMPLE") {
                             this.esMayuscula = false;
@@ -604,6 +618,18 @@ const APP = {
                 `Pauses longer than three seconds: ${s.pausas}. ` +
                 `Well done! Keep practicing.`;
         }
+        if (this.idiomaActual === 'fr-FR') {
+            return `Résumé de la session de ${this.nombreUsuario}. ` +
+                `Durée : ${s.duracion}. ` +
+                `Vous avez saisi ${s.chars} caractères et ${s.words} mots. ` +
+                `Vitesse moyenne : ${s.wpmProm} mots par minute. ` +
+                `Vitesse soutenue : ${s.wpmSost} mots par minute. ` +
+                `Vitesse maximale : ${s.wpmPico} mots par minute. ` +
+                `Temps moyen par touche : ${fmt(s.avgMs)} millisecondes. ` +
+                `Sigma de régularité : ${fmt(s.sigma)} millisecondes. ` +
+                `Pauses de plus de trois secondes : ${s.pausas}. ` +
+                `Très bien ! Continuez à vous entraîner.`;
+        }
         if (this.idiomaActual === 'pt-BR') {
             return `Resumo da sessão de ${this.nombreUsuario}. ` +
                 `Duração: ${s.duracion}. ` +
@@ -747,6 +773,10 @@ const APP = {
             return voices.find(x => norm(x).startsWith('en-us')) ||
                    voices.find(x => norm(x).startsWith('en')) || null;
         }
+        if (target === 'fr-fr') {
+            return voices.find(x => norm(x).startsWith('fr-fr')) ||
+                   voices.find(x => norm(x).startsWith('fr')) || null;
+        }
         return voices.find(x => norm(x).startsWith(base)) || null;
     },
 
@@ -756,17 +786,19 @@ const APP = {
         if (voice) return `${voice.name} (${voice.lang})`;
         if (!this._voicesReady) {
             return lang === 'pt-BR' ? 'Carregando voz...' :
-                   lang === 'en-US' ? 'Loading voice...' : 'Cargando voz...';
+                   lang === 'en-US' ? 'Loading voice...' :
+                   lang === 'fr-FR' ? 'Chargement de la voix...' : 'Cargando voz...';
         }
         return lang === 'pt-BR' ? 'Sem voz em português brasileiro disponível neste dispositivo' :
                lang === 'en-US' ? 'No English voice available on this device' :
+               lang === 'fr-FR' ? 'Aucune voix française disponible sur cet appareil' :
                'No hay una voz en español disponible en este equipo';
     },
 
     _updateVoiceStatus: function() {
         const el = document.getElementById('demoVoiceStatus');
         if (!el) return;
-        const prefix = this.idiomaActual === 'en-US' ? 'Voice' : 'Voz';
+        const prefix = this.idiomaActual === 'en-US' ? 'Voice' : (this.idiomaActual === 'fr-FR' ? 'Voix' : 'Voz');
         el.textContent = `${prefix}: ${this._voiceStatusText()}`;
     },
 
@@ -868,6 +900,34 @@ const APP = {
             tts_btn_reproduciendo: '⏸ Reproduzindo...',
             tts_btn_repetir: '↺ Repetir'
         },
+        'fr-FR': {
+            lbl_celda:'CELLULE BRAILLE', lbl_metricas:'MÉTRIQUES EN TEMPS RÉEL',
+            lbl_velocidad:'VITESSE MAXIMALE', lbl_idioma:'LANGUE',
+            lbl_texto:'TEXTE GÉNÉRÉ', lbl_sesion:'SESSION ET ACTIONS',
+            lbl_placeholder:'En attente de saisie au clavier braille...',
+            lbl_wpm:'MPM', lbl_chars:'CARACTÈRES', lbl_words:'MOTS', lbl_ms:'ms/TOUCHE',
+            lbl_wpmbar:'Vitesse relative (max. 60 MPM)',
+            btn_iniciar:'Démarrer la session', btn_detener:'Arrêter la session',
+            btn_sonido_on:'Son : ON', btn_sonido_off:'Son : OFF',
+            btn_limpiar:'Effacer', btn_txt:'Exporter TXT', btn_csv:'Exporter CSV',
+            modal_titulo:'RÉSUMÉ DE SESSION', modal_wpm:'MPM moyen',
+            modal_chars:'Caractères', modal_words:'Mots', modal_dur:'Durée',
+            modal_avgms:'ms/touche moy.', modal_maxwpm:'MPM maximum',
+            modal_cerrar:'Fermer', modal_csv:'Télécharger CSV',
+            tts_listo:'Système prêt', tts_idioma:'Français',
+            btn_voz_on:'Voix : ON', btn_voz_off:'Voix : OFF',
+            lbl_sonido_tipo:'Type de son',
+            tts_iniciar:'Session démarrée', tts_detener:'Session arrêtée',
+            tts_sonido_on:'Son activé', tts_sonido_off:'Son désactivé',
+            tts_limpiar:'Effacer', tts_csv:'Exporter C S V', tts_txt:'Exporter le texte',
+            tts_velocidad:'Vitesse',
+            btn_click_on:'Clic : ON', btn_click_off:'Clic : OFF',
+            tts_click_on:'Clic activé', tts_click_off:'Clic désactivé',
+            tts_comilla:'Guillemet', tts_apostrofe:'Apostrophe',
+            tts_btn_reproducir:'▶ Lire',
+            tts_btn_reproduciendo:'⏸ Lecture...',
+            tts_btn_repetir:'↺ Relire'
+        },
         'en-US': {
             lbl_celda:'BRAILLE CELL', lbl_metricas:'REAL-TIME METRICS',
             lbl_velocidad:'MAX SPEED', lbl_idioma:'LANGUAGE',
@@ -962,11 +1022,14 @@ const APP = {
         if      (lang === 'SET_ES') this.idiomaActual = 'es-AR';
         else if (lang === 'SET_PT') this.idiomaActual = 'pt-BR';
         else if (lang === 'SET_EN') this.idiomaActual = 'en-US';
+        else if (lang === 'SET_FR') this.idiomaActual = 'fr-FR';
 
         document.getElementById('btnES').classList.toggle('active', lang === 'SET_ES');
         document.getElementById('btnPT').classList.toggle('active', lang === 'SET_PT');
         const btnEN = document.getElementById('btnEN');
         if (btnEN) btnEN.classList.toggle('active', lang === 'SET_EN');
+        const btnFR = document.getElementById('btnFR');
+        if (btnFR) btnFR.classList.toggle('active', lang === 'SET_FR');
 
         this._aplicarIdioma();
         this._applyLessonLanguage();
@@ -1184,7 +1247,8 @@ const APP = {
         const D = {
             'es-AR': { title:'TEXTO DE PRUEBA', placeholder:'Escribí un texto para probar la celda Braille y la voz', run:'▶ Enviar prueba', example:'Ejemplo' },
             'pt-BR': { title:'TEXTO DE TESTE', placeholder:'Digite um texto para testar a célula Braille e a voz', run:'▶ Enviar teste', example:'Exemplo' },
-            'en-US': { title:'TEST TEXT', placeholder:'Type text to test the Braille cell and voice', run:'▶ Run test', example:'Example' }
+            'en-US': { title:'TEST TEXT', placeholder:'Type text to test the Braille cell and voice', run:'▶ Run test', example:'Example' },
+            'fr-FR': { title:'TEXTE DE TEST', placeholder:'Saisissez un texte pour tester la cellule braille et la voix', run:'▶ Lancer le test', example:'Exemple' }
         };
         const t = D[this.idiomaActual] || D['es-AR'];
         const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
@@ -1198,6 +1262,7 @@ const APP = {
     // ===== DEMO SIN ESP32 =====
     _tablaActual: function() {
         if (this.idiomaActual === 'pt-BR') return this.TABLA_PT;
+        if (this.idiomaActual === 'fr-FR') return this.TABLA_FR;
         return this.TABLA_ES;
     },
 
@@ -1297,7 +1362,8 @@ const APP = {
     const ejemplos = {
         'es-AR': 'Bienvenido a MBS. Esta demostración muestra la representación dinámica de caracteres Braille sin necesidad de hardware conectado. ',
         'pt-BR': 'Bem-vindo ao MBS. Esta demonstração mostra a representação dinâmica de caracteres Braille sem necessidade de hardware conectado. ',
-        'en-US': 'Welcome to MBS. This demonstration shows dynamic Braille character rendering without connected hardware. '
+        'en-US': 'Welcome to MBS. This demonstration shows dynamic Braille character rendering without connected hardware. ',
+        'fr-FR': 'Bienvenue dans MBS. Cette démonstration montre la représentation dynamique des caractères braille sans matériel connecté. '
     };
 
     const txt = ejemplos[this.idiomaActual] || ejemplos['es-AR'];
@@ -1356,7 +1422,7 @@ const APP = {
             'pt-BR': {
                 toggle:'Lições', mode:'🎓 MODO LIÇÕES', subtitle:'Prova de conceito pedagógica',
                 close:'Fechar painel de lições', l1:'Lição 1', l1d:'Primeiras letras: a–f',
-                l2:'Lição 2', l2d:'Primeira palavra: CASA', generic:'Lição', pressKey:'Pressione uma tecla',
+                l2:'Lição 2', l2d:'Primeira palavra: LAR', generic:'Lição', pressKey:'Pressione uma tecla',
                 hits:'Acertos', errors:'Erros', exit:'Sair da lição',
                 note:'Na demonstração, a resposta é feita com o teclado convencional. No MBS real, com o teclado braille físico.',
                 titleLetters:'Lição 1 — Primeiras letras', titleWord:'Lição 2 — Primeira palavra',
@@ -1365,10 +1431,22 @@ const APP = {
                 result:(h,e)=>`Muito bem! ${h} acertos e ${e} erros.`,
                 resultVoice:(h,e)=>`Lição concluída. ${h} acertos e ${e} erros.`, of:'de'
             },
+            'fr-FR': {
+                toggle:'Leçons', mode:'🎓 MODE LEÇONS', subtitle:'Preuve de concept pédagogique',
+                close:'Fermer le panneau des leçons', l1:'Leçon 1', l1d:'Premières lettres : a–f',
+                l2:'Leçon 2', l2d:'Premier mot : MAISON', generic:'Leçon', pressKey:'Appuyez sur une touche',
+                hits:'Réussites', errors:'Erreurs', exit:'Quitter la leçon',
+                note:'Dans la démo, la réponse se fait avec le clavier conventionnel. Dans le MBS réel, avec le clavier braille physique.',
+                titleLetters:'Leçon 1 — Premières lettres', titleWord:'Leçon 2 — Premier mot',
+                press:'Appuyez sur la lettre', correct:'Correct', wrong:(c)=>`Vous avez appuyé sur « ${c} ». Réessayez.`,
+                wrongVoice:'Ce n’est pas correct. Réessayez.', completed:'Leçon terminée',
+                result:(h,e)=>`Très bien ! ${h} réussites et ${e} erreurs.`,
+                resultVoice:(h,e)=>`Leçon terminée. ${h} réussites et ${e} erreurs.`, of:'sur'
+            },
             'en-US': {
                 toggle:'Lessons', mode:'🎓 LESSON MODE', subtitle:'Pedagogical proof of concept',
                 close:'Close lessons panel', l1:'Lesson 1', l1d:'First letters: a–f',
-                l2:'Lesson 2', l2d:'First word: CASA', generic:'Lesson', pressKey:'Press a key',
+                l2:'Lesson 2', l2d:'First word: HOUSE', generic:'Lesson', pressKey:'Press a key',
                 hits:'Correct', errors:'Errors', exit:'Exit lesson',
                 note:'In the demo, responses use a conventional keyboard. In the real MBS, they use the physical braille keyboard.',
                 titleLetters:'Lesson 1 — First letters', titleWord:'Lesson 2 — First word',
@@ -1414,9 +1492,16 @@ const APP = {
 
     startLesson: function(type) {
         this.toggleLessonSidebar(true);
+        const wordLessons = {
+            'es-AR': { sequence:['c','a','s','a'], word:'CASA' },
+            'pt-BR': { sequence:['l','a','r'], word:'LAR' },
+            'en-US': { sequence:['h','o','u','s','e'], word:'HOUSE' },
+            'fr-FR': { sequence:['m','a','i','s','o','n'], word:'MAISON' }
+        };
+        const wordLesson = wordLessons[this.idiomaActual] || wordLessons['es-AR'];
         const lessons = {
             letters: { type:'letters', sequence: ['a','b','c','d','e','f'] },
-            word:    { type:'word', sequence: ['c','a','s','a'], word: 'CASA' }
+            word:    { type:'word', sequence: wordLesson.sequence, word: wordLesson.word }
         };
         const lesson = lessons[type]; if (!lesson) return;
         const L=this._lessonStrings();

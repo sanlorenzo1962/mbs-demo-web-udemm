@@ -389,9 +389,9 @@ body {
 }
 
 /* ===== IDIOMA ===== */
-.lang-btns { display: flex; gap: 10px; }
+.lang-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .lang-btn {
-  flex: 1;
+  flex: 1 1 120px;
   padding: 12px;
   font-family: var(--font-mono);
   font-size: 0.8rem;
