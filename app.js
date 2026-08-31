@@ -20,6 +20,16 @@ const APP = {
     _wpmSostenido: 0,      // WPM excluyendo pausas >3s
     _pausasCount: 0,       // cantidad de pausas >3s en la sesión
     _segActivos: 0,        // segundos activos (sin pausas)
+    _langTtsTimer: null,    // estabiliza el cambio de voz al cambiar de idioma
+
+    // Textos estándar de la demo. Se centralizan para que el botón Ejemplo
+    // y el cambio de idioma utilicen siempre el mismo texto por idioma.
+    DEMO_EXAMPLES: {
+        'es-AR': 'Bienvenido a MBS. Esta demostración muestra la representación dinámica de caracteres Braille sin necesidad de hardware conectado. ',
+        'pt-BR': 'Bem-vindo ao MBS. Esta demonstração mostra a representação dinâmica de caracteres Braille sem necessidade de hardware conectado. ',
+        'en-US': 'Welcome to MBS. This demonstration shows dynamic Braille character rendering without connected hardware. ',
+        'fr-FR': 'Bienvenue dans MBS. Cette démonstration montre la représentation dynamique des caractères braille sans matériel connecté. '
+    },
 
     esNumerico: false,
     esMayuscula: false,
@@ -94,6 +104,11 @@ const APP = {
 // --- ACÁ PEGALO (Dentro de init) ---
         document.querySelectorAll('button').forEach(btn => {
             btn.addEventListener('focus', () => {
+                // Los botones de idioma se anuncian DESPUÉS de aplicar el nuevo idioma.
+                // Si se leen al recibir foco, el evento focus ocurre antes del click y
+                // puede pronunciar "Español/English/Français" con la voz anterior.
+                if (['btnES', 'btnPT', 'btnEN', 'btnFR'].includes(btn.id)) return;
+
                 // Prioridad: aria-label explícito > texto limpio del botón
                 // Se eliminan emojis, símbolos y caracteres no pronunciables
                 const textoRaw = btn.getAttribute('aria-label') || btn.innerText || '';
@@ -863,6 +878,7 @@ const APP = {
             tts_sonido_on:'Sonido activado', tts_sonido_off:'Sonido desactivado',
             tts_limpiar:'Limpiar', tts_csv:'Exportar C S V', tts_txt:'Exportar texto',
             tts_velocidad:'Velocidad',
+            tts_listo:'Sistema listo', tts_idioma:'Español',
             btn_click_on:'Click: ON', btn_click_off:'Click: OFF',
             tts_click_on:'Click activado', tts_click_off:'Click desactivado',
 			tts_comilla: "Comilla",
@@ -1018,11 +1034,19 @@ const APP = {
     },
 
     setLang: function(lang) {
+        // Cortar inmediatamente cualquier frase de la voz anterior. El foco del botón
+        // ya no genera TTS para los idiomas, evitando que la primera palabra salga
+        // con el acento del idioma previo.
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        clearTimeout(this._langTtsTimer);
+
         if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(lang);
         if      (lang === 'SET_ES') this.idiomaActual = 'es-AR';
         else if (lang === 'SET_PT') this.idiomaActual = 'pt-BR';
         else if (lang === 'SET_EN') this.idiomaActual = 'en-US';
         else if (lang === 'SET_FR') this.idiomaActual = 'fr-FR';
+
+        const targetLang = this.idiomaActual;
 
         document.getElementById('btnES').classList.toggle('active', lang === 'SET_ES');
         document.getElementById('btnPT').classList.toggle('active', lang === 'SET_PT');
@@ -1033,10 +1057,17 @@ const APP = {
 
         this._aplicarIdioma();
         this._applyLessonLanguage();
-        const T = this.I18N[this.idiomaActual];
+        const T = this.I18N[targetLang];
         this._updateDemoLanguage();
         this._updateVoiceStatus();
-        this._speakText(T.tts_idioma, { cancel: true, force: true });
+
+        // Pequeña espera para que el navegador estabilice la voz recién seleccionada.
+        // El chequeo de targetLang evita anunciar un idioma viejo si el usuario cambia
+        // muy rápido entre botones.
+        this._langTtsTimer = setTimeout(() => {
+            if (this.idiomaActual !== targetLang) return;
+            this._speakText(T.tts_idioma, { cancel: true, force: true, lang: targetLang });
+        }, 250);
     },
 
     downloadCSV: function() {
@@ -1256,7 +1287,17 @@ const APP = {
         set('btn_demo_run', t.run);
         set('btn_demo_example', t.example);
         const input = document.getElementById('demoInput');
-        if (input) input.placeholder = t.placeholder;
+        if (input) {
+            input.placeholder = t.placeholder;
+
+            // El cuadro de prueba queda libre para que el usuario escriba su propio texto.
+            // Los ejemplos estándar solo aparecen al pulsar el botón Ejemplo.
+            // Si había quedado visible un ejemplo de otro idioma, se limpia al cambiar.
+            const current = input.value.trim();
+            const isStandardExample = current && Object.values(this.DEMO_EXAMPLES)
+                .some(example => example.trim() === current);
+            if (isStandardExample) input.value = '';
+        }
     },
 
     // ===== DEMO SIN ESP32 =====
@@ -1359,14 +1400,7 @@ const APP = {
 
     demoQuick: function() {
 
-    const ejemplos = {
-        'es-AR': 'Bienvenido a MBS. Esta demostración muestra la representación dinámica de caracteres Braille sin necesidad de hardware conectado. ',
-        'pt-BR': 'Bem-vindo ao MBS. Esta demonstração mostra a representação dinâmica de caracteres Braille sem necessidade de hardware conectado. ',
-        'en-US': 'Welcome to MBS. This demonstration shows dynamic Braille character rendering without connected hardware. ',
-        'fr-FR': 'Bienvenue dans MBS. Cette démonstration montre la représentation dynamique des caractères braille sans matériel connecté. '
-    };
-
-    const txt = ejemplos[this.idiomaActual] || ejemplos['es-AR'];
+    const txt = this.DEMO_EXAMPLES[this.idiomaActual] || this.DEMO_EXAMPLES['es-AR'];
 
     const input = document.getElementById('demoInput');
     if (input) input.value = txt;
@@ -1599,4 +1633,4 @@ const APP = {
 
 window.onload = () => APP.init();
 
-// VERSION MBS TTS + DEMO TEXT 20260807-1534
+// VERSION MBS MULTILINGUE FR + TTS TRANSITION FIX 20260831-V3

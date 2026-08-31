@@ -1,0 +1,18 @@
+MBS DEMO LOCAL FR - V4 - 2026-08-31
+
+Cambios localizados respecto de V3:
+
+1) TTS español
+- Se agregaron las claves TTS que faltaban en español:
+  tts_listo = "Sistema listo"
+  tts_idioma = "Español"
+- Esto corrige que el botón ESPAÑOL no anunciara el idioma.
+
+2) Cuadro TEXTO DE PRUEBA
+- Ya no se reemplaza automáticamente por el ejemplo de otro idioma.
+- El cuadro queda libre para escritura manual.
+- El texto estándar aparece solamente al pulsar EJEMPLO.
+- Si al cambiar de idioma había quedado un ejemplo estándar visible, el cuadro se limpia.
+- Un texto escrito por el usuario se conserva.
+
+No se modificaron tablas Braille, lecciones, métricas, WebSocket ni lógica general de la demo.

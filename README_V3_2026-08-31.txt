@@ -1,0 +1,22 @@
+MBS DEMO LOCAL - V3 - 2026-08-31
+
+Cambios respecto de V2:
+
+1) Cambio de idioma / TTS
+- Se evita que los botones ES/PT/EN/FR sean pronunciados por el TTS al recibir foco antes del click.
+  Ese evento podia hacer que la primera palabra del nuevo idioma se oyera con la voz anterior.
+- Al cambiar de idioma se cancela la locucion anterior.
+- El anuncio del nuevo idioma se realiza 250 ms despues, con la voz y locale seleccionados explicitamente.
+- Si el usuario cambia muy rapido entre idiomas, se descarta el anuncio pendiente del idioma anterior.
+
+2) Texto de ejemplo
+- Los cuatro ejemplos quedan centralizados y diferenciados:
+  ES: Bienvenido a MBS...
+  PT: Bem-vindo ao MBS...
+  EN: Welcome to MBS...
+  FR: Bienvenue dans MBS...
+- Si el cuadro contiene uno de los ejemplos estandar y se cambia de idioma,
+  el cuadro se actualiza automaticamente al ejemplo del nuevo idioma.
+- Si el usuario escribio un texto propio, el cambio de idioma NO lo reemplaza.
+
+No se modificaron tablas Braille, lecciones, metricas, registro, WebSocket ni estructura HTML/CSS.
